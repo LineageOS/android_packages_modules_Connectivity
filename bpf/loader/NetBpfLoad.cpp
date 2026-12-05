@@ -1514,8 +1514,6 @@ static int doLoad(char** argv, char * const envp[]) {
 
     const bool runningAsRoot = !getuid();  // true iff U QPR3 or V+
 
-    const int first_api_level = GetIntProperty("ro.board.first_api_level", api_level_full / 100);
-
     // last in U QPR2 beta1
     const bool has_platform_bpfloader_rc = exists("/system/etc/init/bpfloader.rc");
     // first in U QPR2 beta~2
@@ -1586,24 +1584,6 @@ static int doLoad(char** argv, char * const envp[]) {
         return 7;
     }
 
-    // Technically already required by U, but only enforce on V+
-    // see also: //system/netd/tests/kernel_test.cpp TestKernel64Bit
-    if (isAtLeastV && isKernel32Bit() && isAtLeastKernelVersion(5, 16)) {
-        ALOGE("Android V+ platform with 32 bit kernel version >= 5.16.0 is unsupported");
-        if (!isTV()) return 8;
-    }
-
-    if (isKernel32Bit() && isAtLeast25Q2) {
-        ALOGE("Android 25Q2 requires 64 bit kernel.");
-        return 9;
-    }
-
-    // 6.6 is highest version supported by Android V, so this is effectively W+ (sdk=36+)
-    if (isKernel32Bit() && isAtLeastKernelVersion(6, 7)) {
-        ALOGE("Android platform with 32 bit kernel version >= 6.7.0 is unsupported");
-        return 10;
-    }
-
     // Various known ABI layout issues, particularly wrt. bpf and ipsec/xfrm.
     if (isAtLeastV && isKernel32Bit() && isX86()) {
         ALOGE("Android V requires X86 kernel to be 64-bit.");
@@ -1666,34 +1646,12 @@ static int doLoad(char** argv, char * const envp[]) {
      * on ARM64.
      */
     if (isUserspace32bit() && isAtLeastKernelVersion(6, 2)) {
-        // Stuff won't work reliably, but...
-        if (isArm() && (isTV() || isWear())) {
-            // exempt Arm TV or Wear devices (arm32 ABI is far less problematic than x86-32)
-            ALOGW("[Arm TV/Wear] 32-bit userspace unsupported on 6.2+ kernels.");
-        } else if (first_api_level <= 33 /*T*/ && isArm()) {
-            // also exempt Arm devices upgrading with major kernel rev from T-
-            // might possibly be better for them to run with a newer kernel...
-            ALOGW("[Arm KernelUpRev] 32-bit userspace unsupported on 6.2+ kernels.");
-        } else if (isArm()) {
-            ALOGE("[Arm] 64-bit userspace required on 6.2+ kernels (%d).", first_api_level);
-            return 12;
+        if (isArm()) {
+            ALOGW("[Arm] 32-bit userspace unsupported on 6.2+ kernels.");
         } else { // x86 since RiscV cannot be 32-bit
             ALOGE("[x86] 64-bit userspace required on 6.2+ kernels.");
             return 13;
         }
-    }
-
-    // Linux 6.12 was an LTS released at the end of 2024 (Nov 17),
-    // and was first supported by Android 16 / 25Q2 (released in June 2025).
-    // The next Linux LTS should be released near the end of 2025,
-    // and will likely be 6.18.
-    // Since officially Android only supports LTS, 6.13+ really means 6.18+,
-    // and won't be supported before 2026, most likely Android 17 / 26Q2.
-    // 6.13+ (implying 26Q2+) requires 64-bit userspace.
-    if (isUserspace32bit() && isAtLeastKernelVersion(6, 13)) {
-        // due to previous check only reachable on Arm && (<=T kernel uprev || TV || Wear)
-        ALOGE("64-bit userspace required on 6.13+ kernels.");
-        return 14;
     }
 
     if (isAtLeast25Q2) {
