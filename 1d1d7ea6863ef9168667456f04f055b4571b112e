@@ -16,6 +16,23 @@
       "message": "Drops together with https://review.lineageos.org/c/LineageOS/android_packages_modules_Connectivity/+/490796 at the next rebase.",
       "revId": "1d1d7ea6863ef9168667456f04f055b4571b112e",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1a9b56b8_8bce73ac",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39079
+      },
+      "writtenOn": "2026-12-19T07:04:00Z",
+      "side": 1,
+      "message": "Additional field evidence in favor of reverting or fixing the current implementation on lineage-24.0 (24.0-20261211-NIGHTLY-lemonades, CP2A.260605.016, Android 17):\n\nEven with no VPN active and no per-app network restrictions configured, every Wi-Fi SIGNAL_POLL (approx. 3s) triggers an identical back-to-back add/remove pair in netd for netId 100 (wlan0), uidRanges [0-2147483647], subPriority 998 (~26 pairs observed in ~5 min after reboot):\n\n- 14:45:02.711 WifiClientModeImpl: reported txKbps 122750 rxKbps 98048\n- 14:45:02.713 netd: networkAddUidRangesParcel(netId: 100, [0-2147483647], subPriority: 998) \u003c0.85ms\u003e\n- 14:45:02.714 netd: networkRemoveUidRangesParcel(netId: 100, [0-2147483647], subPriority: 998) \u003c0.65ms\u003e\n\nCause in stock /apex/com.android.tethering/javalib/service-connectivity.jar:\n1. ConnectivityService.updateAllowedUids() unconditionally calls updateAllowedUidsForNetwork(nai) for non-VPN networks before checking if anything changed.\n2. updateAllowedUidsForNetwork() calls mNetd.networkAddUidRangesParcel(newConfig) and mNetd.networkRemoveUidRangesParcel(oldConfig) without checking if newConfig equals oldConfig (unlike updateUidDefaultNetworkRules(), which does skip unchanged entries).\n\nIf this revert is not merged, adding an equality check in updateAllowedUidsForNetwork() would avoid the redundant IPC storm (verified locally by refcount-deduplicating identical add/remove calls on mNetd: duplicate subPriority 998 removals dropped from 26 in ~5 min to 0).\n\nAlso worth noting that the pending lineage-23.2 fixes (496806 / 506302) for this same code path remain unmerged.\n\n(Disclosure: Investigation and drafting were AI-assisted; all logs, timestamps, bytecode observations, and counts were collected directly from the device. Note: device has Magisk installed, though the issue is in unmodified service-connectivity.jar and reproduced before any workaround module.)",
+      "revId": "1d1d7ea6863ef9168667456f04f055b4571b112e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
