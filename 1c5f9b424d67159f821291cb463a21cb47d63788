@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "43cd41da_876ca1d2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 32245
+      },
+      "writtenOn": "2026-12-20T14:34:07Z",
+      "side": 1,
+      "message": "though I have no permission to merge this xd, adding it to my collection",
+      "revId": "1c5f9b424d67159f821291cb463a21cb47d63788",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
